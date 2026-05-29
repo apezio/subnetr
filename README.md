@@ -13,8 +13,6 @@ two CLI commands, and you have a working subnet inventory with an audit trail.
 
 ## Features
 
-If you want something one person can read end-to-end in an afternoon and run on a single box, this is for you.
-
 - **Subnet inventory** — create, edit, split, and join IPv4 and IPv6 subnets at valid boundaries.
 - **Bulk actions** — operate on many subnets at once.
 - **Powerful live search and filtering** — quickly narrow results by subnet size, description, status, or IP range.
