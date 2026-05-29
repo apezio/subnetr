@@ -1,33 +1,35 @@
 # Subnetr
 
-A small, self-hosted tool for **managing IP address space** — tracking IPv4/IPv6
-subnet allocations. Built to be boring in the best way: plain PHP, SQLite, no
-build step, no Composer, no Node — clone it, point a web server at `public/`, run
+A small, self-hosted tool for tracking IPv4/IPv6 subnet allocations w/ PHP & SQLite.
+
+Clone it, point a web server at `public/`, run
 two CLI commands, and you have a working subnet inventory with an audit trail.
 
 ![Subnetr subnet list](docs/img/screenshot-subnets.png)
 
-> Subnetr is intentionally minimal. If you need a large multi-tenant platform,
-> reach for one of the established full-featured options. If you want something
+> If you want something
 > one person can read end-to-end in an afternoon and run on a single box, this is
 > for you.
 
 ## Features
 
-- **Subnet inventory** — create, edit, split, and join IPv4 (and IPv6) subnets,
-  organized hierarchically with a tree view.
-- **Per-IP detail** — sparse per-address overrides (status, assignment, notes)
-  without materializing every host row.
+If you want something one person can read end-to-end in an afternoon and run on a single box, this is for you.
+
+- **Subnet inventory** — create, edit, split, and join IPv4 and IPv6 subnets at valid boundaries.
 - **Bulk actions** — operate on many subnets at once.
+- **Powerful live search and filtering** — quickly narrow results by subnet size, description, status, or IP range.
+  - Search `/24 xyz` to show only `/24` subnets with `xyz` in the description.
+  - Search `</24` to show only subnets smaller than `/24`.
+- **Per-subnet statuses** — mark subnets as `available`, `assigned`, or `reserved`.
+- **Admin web UI** — manage subnet inventory through a single-page interface.
+- **Multiple admin users** — includes a separate page for managing admin users.
+- **Hierarchical subnet view** — organize and browse subnets using a tree-style layout.
+- **Per-IP detail** — optional sparse per-address overrides for status, assignment, notes, or other metadata without materializing every host row.
 - **Audit log** — every administrative change is recorded and browsable.
-- **Authentication** — Argon2id password hashing, sliding sessions, login rate
-  limiting, CSRF protection.
-- **JSON API** — per-admin bearer tokens (read-only by default, opt-in write) for
-  integrations such as billing/provisioning systems. See [`docs/api.md`](docs/api.md).
-- **Optional PowerDNS integration** — queue and clear stale PTR records when
-  subnets are freed.
-- **Import tooling** — bulk-load an existing inventory (e.g. an IPplan export)
-  from a simple text format.
+- **Authentication** — Argon2id password hashing, sliding sessions, login rate limiting, and CSRF protection.
+- **JSON API** — per-admin bearer tokens for integrations such as billing or provisioning systems. Tokens are read-only by default, with opt-in write access. See [`docs/api.md`](docs/api.md).
+- **Optional PowerDNS integration** — when a subnet becomes available, a backend script can check PowerDNS via API and clear any stale PTR records.
+- **Import tooling** — bulk-load an existing inventory, such as an IPplan export, from a simple text format.
 
 ## Tech stack
 
