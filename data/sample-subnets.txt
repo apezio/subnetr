@@ -1,0 +1,17 @@
+# Sample IPv4 subnet inventory for Subnetr — synthetic data, safe to publish.
+# Every address uses an RFC 5737 documentation range (192.0.2.0/24,
+# 198.51.100.0/24, 203.0.113.0/24), so nothing here is routable or real.
+# Format: <cidr> <description...> <lastmod YYYY-MM-DD HH:MM:SS>
+# Import with:  php bin/import-subnets.php --commit data/sample-subnets.txt
+192.0.2.0/24  Example Corp - documentation block  2026-01-15 10:00:00
+192.0.2.0/26  web tier - load balancers  2026-01-15 10:05:00
+192.0.2.64/26  app tier  2026-01-16 09:30:00
+192.0.2.128/25  free  2026-01-10 08:00:00
+198.51.100.0/24  Lab network  2026-02-01 12:00:00
+198.51.100.0/25  lab-hosts-a  2026-02-01 12:10:00
+198.51.100.128/26  lab-hosts-b  2026-02-02 14:20:00
+198.51.100.192/26  reserved for expansion  2026-02-02 14:25:00
+203.0.113.0/24  Customer allocation - Example Tenant  2026-03-05 16:45:00
+203.0.113.0/28  gateway and infra  2026-03-05 16:50:00
+203.0.113.16/28  free  2026-03-06 09:00:00
+203.0.113.32/27  vpn pool  2026-03-07 11:15:00

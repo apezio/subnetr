@@ -1,0 +1,18 @@
+# Local config — only the *.sample.php templates are tracked
+config/*.php
+!config/*.sample.php
+
+# Runtime state (database, WAL/SHM sidecars, logs) — keep the empty var/log/ dir
+var/*
+!var/log
+var/log/*
+!var/log/.gitkeep
+
+# Real subnet exports must never be committed — ship only the synthetic samples
+data/from-ipplan*.txt
+
+# Editor / OS cruft
+.idea/
+.vscode/
+*.swp
+.DS_Store

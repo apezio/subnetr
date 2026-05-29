@@ -1,0 +1,11 @@
+# Sample IPv6 subnet inventory for Subnetr — synthetic data, safe to publish.
+# Every prefix sits under the RFC 3849 documentation prefix 2001:db8::/32,
+# so nothing here is routable or real.
+# Format: <cidr> <description...> <lastmod YYYY-MM-DD HH:MM:SS>
+# Import with:  php bin/import-subnets.php --commit data/sample-subnets-v6.txt
+2001:db8::/32  Example Corp - documentation prefix  2026-01-15 10:00:00
+2001:db8::/48  site-a  2026-01-15 10:05:00
+2001:db8:1::/48  site-b  2026-01-16 09:30:00
+2001:db8:1::/64  site-b - servers  2026-01-16 09:35:00
+2001:db8:1:1::/64  site-b - clients  2026-01-16 09:40:00
+2001:db8:2::/48  free  2026-02-01 12:00:00

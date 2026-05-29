@@ -1,0 +1,426 @@
+:root {
+    --bg: #0f1419;
+    --fg: #d8dee9;
+    --muted: #6b7785;
+    --border: #1f2933;
+    --panel: #151a21;
+    --accent: #5fb3b3;
+    --accent-fg: #0f1419;
+    --danger: #d05b65;
+    --ok: #88b85a;
+    --warn: #d8b56b;
+    --row-hover: #1c232c;
+    --row-selected: #1a2832;
+    --link: #80c2c2;
+    --mono: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+    --bg: #f6f8fa;
+    --fg: #1f2933;
+    --muted: #5a6573;
+    --border: #d6dce2;
+    --panel: #ffffff;
+    --accent: #2c8a8a;
+    --accent-fg: #ffffff;
+    --danger: #c23b46;
+    --ok: #5d8a30;
+    --warn: #9a6f1c;
+    --row-hover: #eef1f4;
+    --row-selected: #dcebec;
+    --link: #237575;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+    display: flex; align-items: center; gap: 1.5rem;
+    padding: 0.6rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+}
+.topbar .brand {
+    font-weight: 700; letter-spacing: 0.04em;
+    color: var(--fg);
+}
+.topbar nav { display: flex; gap: 1rem; flex: 1; }
+.topbar nav a { color: var(--muted); }
+.topbar nav a:hover { color: var(--fg); text-decoration: none; }
+.topbar .who { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); }
+.topbar form.inline { display: inline; margin: 0; }
+.topbar button.link {
+    background: none; border: 0; color: var(--link); cursor: pointer;
+    font: inherit; padding: 0;
+}
+.topbar button.link:hover { text-decoration: underline; }
+.theme-toggle {
+    background: none; border: 0; cursor: pointer;
+    color: var(--muted); font-size: 16px; line-height: 1;
+    padding: 0.1rem 0.3rem;
+}
+.theme-toggle:hover { color: var(--fg); border-color: transparent; }
+
+main { padding: 1.25rem; max-width: 1400px; margin: 0 auto; }
+
+h1 { font-size: 1.2rem; margin: 0 0 1rem; font-weight: 600; }
+h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; font-weight: 600; }
+.muted { color: var(--muted); }
+.mono, code { font-family: var(--mono); }
+
+input[type="text"], input[type="password"], input[type="search"], select, textarea {
+    background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 0.4rem 0.55rem;
+    font: inherit;
+}
+input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+button, .btn {
+    background: var(--panel); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer; font: inherit;
+}
+button:hover, .btn:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.copy-ips {
+    padding: 0.05rem 0.5rem; margin-left: 0.5rem;
+    font-size: 12px; vertical-align: middle;
+}
+button.danger  { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.5rem 0.7rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, var(--bg)); text-align: left; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+tbody tr:hover { background: var(--row-hover); }
+tbody tr.selected { background: var(--row-selected); }
+tbody tr.bucket-header.selected,
+tbody tr.bucket-header.selected:hover { background: var(--row-selected); }
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem;
+}
+
+.flash { padding: 0.6rem 0.8rem; border-radius: 4px; margin: 0 0 1rem; }
+.flash.error { background: rgba(208,91,101,0.12); border: 1px solid var(--danger); color: var(--danger); }
+.flash.ok    { background: rgba(136,184,90,0.12); border: 1px solid var(--ok);     color: var(--ok); }
+
+.login-wrap { max-width: 320px; margin: 6rem auto; }
+.login-wrap .card { display: grid; gap: 0.75rem; }
+.login-wrap label { display: grid; gap: 0.25rem; font-size: 12px; color: var(--muted); }
+.login-wrap label input { width: 100%; }
+
+.field { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; max-width: 480px; }
+.field label { font-size: 12px; color: var(--muted); }
+/* flex-start (not stretch/center) keeps the "Edit" toggle and the Disable/Enable
+   button on the same baseline when the <details> is closed, and stops the button
+   from re-centering against the tall expanded edit form when it's open. */
+.row-actions { display: flex; gap: 0.75rem; align-items: flex-start; }
+.row-actions details > summary {
+    cursor: pointer;
+    color: var(--link);
+    list-style-position: inside;
+}
+.row-actions form { margin: 0; }
+
+.status-available { color: var(--ok); }
+.status-assigned  { color: var(--accent); }
+.status-reserved  { color: var(--warn); }
+
+.small { font-size: 12px; }
+
+/* Filter bar */
+.filterbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.75rem; margin-bottom: 0.75rem;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+}
+.filterbar label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.filterbar select, .filterbar input[type=number] { padding: 0.25rem 0.45rem; }
+
+/* Sortable headers */
+th a            { color: var(--muted); text-decoration: none; }
+th a:hover      { color: var(--fg); }
+th a.active     { color: var(--fg); font-weight: 600; }
+
+/* Highlight matched row (single-IP search) */
+tbody tr.highlight {
+    background: rgba(95, 179, 179, 0.10);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+tbody tr.highlight:hover { background: rgba(95, 179, 179, 0.18); }
+
+/* Checkbox column */
+th.ck, td.ck { width: 28px; padding-left: 0.5rem; padding-right: 0; }
+
+/* Footer "select all on this page" row — mirrors the header checkbox at the bottom. */
+tr.select-all-foot {
+    background: color-mix(in srgb, var(--panel) 90%, var(--fg));
+    border-top: 1px solid var(--border);
+}
+tr.select-all-foot td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+tr.select-all-foot label { cursor: pointer; }
+
+/* Tree view: bucket headers + child rows */
+/* Group headers: lifted a touch above --panel (which is nearly --bg) so the
+   /24 section breaks read as headers now that intra-group dividers are subtle.
+   The full-strength border-top stays — that's the crisp boundary between groups. */
+tr.bucket-header {
+    background: color-mix(in srgb, var(--panel) 90%, var(--fg));
+    border-top: 1px solid var(--border);
+}
+tr.bucket-header td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+tr.bucket-header:hover { background: color-mix(in srgb, var(--panel) 84%, var(--fg)); }
+.bucket-toggle {
+    background: none; border: 0;
+    color: var(--muted);
+    cursor: pointer; padding: 0 0.4rem 0 0;
+    font: inherit;
+    width: 1.5em; text-align: left;
+}
+.bucket-toggle:hover { color: var(--fg); }
+.bucket-cidr {
+    background: var(--bg);
+    padding: 0.15rem 0.45rem;
+    border-radius: 3px;
+    font-family: var(--mono);
+}
+.bucket-usage {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+.bucket-donut {
+    --pct: 0;
+    flex: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--border) 0);
+    -webkit-mask: radial-gradient(circle 3.5px at center, transparent 96%, #000 100%);
+            mask: radial-gradient(circle 3.5px at center, transparent 96%, #000 100%);
+}
+.bucket-pct { font-size: 12px; color: var(--fg); }
+tr.bucket-child[hidden] { display: none; }
+td.indent { padding-left: 2.6rem; padding-right: 2rem; position: relative; white-space: nowrap; }
+tr.bucket-child td.indent::before {
+    content: "";
+    position: absolute;
+    left: 1.4rem; top: 0; bottom: 0;
+    border-left: 1px solid var(--border);
+}
+
+/* Joinable indicator + per-row Split/Join actions */
+.join-flag {
+    display: inline-flex;
+    justify-content: center;
+    width: 1.8em;
+    height: 0.9em;            /* half of the width → a semicircle */
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    /* Faint wash so the half-pill reads as an interactive chip at rest, not a
+       stray line. Keyed off currentColor so the .free (--ok) variant matches. */
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    opacity: 0.6;
+    cursor: pointer;
+    font-size: 0.9em;
+    line-height: 1;
+    text-decoration: none;
+    overflow: hidden;
+}
+a.join-flag:hover {
+    opacity: 1;
+    text-decoration: none;
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+tr:hover .join-flag { opacity: 1; }
+/* Pin the join arrow into a right-hand gutter of the CIDR column, nudged toward
+   the divider shared with its sibling: the lower half (▾) sits near the bottom of
+   its row, the upper half (▴) near the top, so adjacent siblings nearly touch. */
+.cidr-cell { display: flex; align-items: center; }
+.cidr-cell .join-flag {
+    position: absolute;
+    right: 0.5rem;
+    margin-left: 0;
+}
+/* Two adjacent siblings each render one half; their flat edges meet at the row
+   divider, forming a full circle that signals the pair can be joined. */
+/* Both halves' descriptions say "free" → tint the circle green */
+.join-flag.free { border-color: var(--ok); color: var(--ok); }
+a.join-flag.free:hover,
+tr.join-pair .join-flag.free { background: var(--ok); color: var(--accent-fg); }
+
+.join-flag.down {            /* lower-address / top row → upper half */
+    bottom: 0; top: auto;
+    border-bottom: 0;
+    border-radius: 0.9em 0.9em 0 0;
+    align-items: flex-end;
+}
+.join-flag.up {              /* upper-address / bottom row → lower half */
+    top: 0; bottom: auto;
+    border-top: 0;
+    border-radius: 0 0 0.9em 0.9em;
+    align-items: flex-start;
+}
+td.row-acts { white-space: nowrap; }
+td.row-acts a { color: var(--muted); }
+td.row-acts a:hover { color: var(--link); }
+
+/* CIDR + description cells: keep their text selectable (excluded from drag-select) */
+td.seltext { user-select: text; cursor: text; }
+td.seltext a { cursor: pointer; }
+
+/* Inline-editable description: subtle hover hint, full-width input, saved flash */
+td.desc-edit:hover { background: var(--row-hover); box-shadow: inset 0 0 0 1px var(--border); }
+td.desc-edit.saved { box-shadow: inset 0 0 0 1px var(--ok); transition: box-shadow 0.2s; }
+.desc-input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    padding: 0.15rem 0.3rem;
+    margin: -0.15rem 0;
+}
+
+/* The two subnets a Join would merge — highlighted together on hover */
+tr.join-pair td { background: rgba(95, 179, 179, 0.16); }
+tr.join-pair td.indent { box-shadow: inset 3px 0 0 var(--accent); }
+/* Light up BOTH halves together (the same filled look as direct hover) */
+tr.join-pair .join-flag {
+    opacity: 1;
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+
+/* IP usage bar (current view + selection) */
+.result-count { margin-right: 2rem; }
+.ipusage { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ipbar {
+    display: inline-block;
+    width: 120px; height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.ipbar-fill { display: block; height: 100%; background: var(--accent); }
+.ipusage-text { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Pager */
+.pager {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.6rem 0.2rem; margin-top: 0.5rem;
+}
+.pager .pages { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+.pager a       { color: var(--link); }
+
+/* Two-column show layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Tools page: responsive cards grid */
+.tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+@media (max-width: 900px) { .tools-grid { grid-template-columns: 1fr; } }
+.card.tool-archived { opacity: 0.6; }
+.tool-archived-tag {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border: 1px solid var(--border); border-radius: 999px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+}
+
+/* JSON pretty-print blocks in audit log */
+pre.mono {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 360px;
+    overflow: auto;
+}
+
+/* Synthesized (no override) IP rows render quieter than override rows */
+tr.muted-row td { color: var(--muted); }
+tr.muted-row td.mono { color: var(--fg); }
+
+/* Sticky bulk-action bar */
+.bulkbar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.6rem 1rem;
+    background: var(--panel); border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.4);
+    z-index: 10;
+}
+.bulkbar[hidden] { display: none; }
+.bulkbar { flex-wrap: wrap; }
+#bulkbar-count { font-weight: 600; }
+.bulkbar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bulk-panel {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    width: 100%;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border);
+}
+.bulk-panel[hidden] { display: none; }
+.bulk-panel label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.bulk-panel code { background: var(--bg); padding: 0 0.35rem; border-radius: 3px; }
+main { padding-bottom: 12rem; } /* room under sticky bulkbar */
+
+/* Admins page: table beside the add-admin card so the short page fills its width
+   intentionally instead of trailing a tall void, and the table columns sit closer
+   together (easier to read across a row). Stacks on narrow viewports. */
+.admins-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 1.5rem;
+    align-items: start;
+}
+.admins-layout > .admins-add { margin: 0; }
+.admins-layout > .admins-add h2 { margin-top: 0; }
+.admins-layout .card { max-width: none; }
+@media (max-width: 900px) { .admins-layout { grid-template-columns: 1fr; } }
+
+/* Audit log: the before/after diff is a child of its entry, not a co-equal row.
+   The entry row above it drops its divider so the two read as one unit, and the
+   diff sits in a recessed, accent-marked panel. Only the diff row carries the
+   divider that separates whole entries. */
+tr.audit-entry.has-diff > td { border-bottom: 0; }
+tr.audit-diff > td { padding-top: 0; }
+.audit-diff-box {
+    margin-left: 1.4rem;
+    padding: 0.5rem 0.75rem 0.6rem;
+    background: color-mix(in srgb, var(--panel) 88%, var(--fg));
+    border-left: 2px solid var(--accent);
+    border-radius: 0 4px 4px 0;
+}
+.audit-diff-box > summary {
+    cursor: pointer;
+    list-style-position: inside;
+}
+.audit-diff-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+@media (max-width: 700px) { .audit-diff-grid { grid-template-columns: 1fr; } }
