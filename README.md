@@ -5,6 +5,8 @@ subnet allocations. Built to be boring in the best way: plain PHP, SQLite, no
 build step, no Composer, no Node — clone it, point a web server at `public/`, run
 two CLI commands, and you have a working subnet inventory with an audit trail.
 
+![Subnetr subnet list](docs/img/screenshot-subnets.png)
+
 > Subnetr is intentionally minimal. If you need a large multi-tenant platform,
 > reach for one of the established full-featured options. If you want something
 > one person can read end-to-end in an afternoon and run on a single box, this is
