@@ -1785,13 +1785,16 @@ final class SubnetController
      *
      * Two-phase:
      *   1. Cluster rows by their enclosing /20 (the cap — "/20 is the largest possible nest").
-     *   2. Within each cluster, the bucket is the SMALLEST aligned supernet that actually
-     *      contains every row in the cluster. So a handful of /27s + /28s + /29s that all
-     *      fit inside one /24 get a /24 header, not a /20 header.
+     *   2. Within each cluster, recurse (see emitBuckets): a block earns a container
+     *      header only when its rows completely TILE the smallest aligned supernet
+     *      covering them (no gaps). So a handful of /27s + /28s + /29s that fill one /24
+     *      get a /24 header — but two stray /24s with an empty /24 between them are NOT
+     *      glued under a synthetic /21; the gap-free sub-block keeps its own header and
+     *      the rest fall through as singletons.
      *
-     * Single-row clusters where the bucket would be the row itself are marked
-     * `singleton=true` so the view can render the row at top level without a redundant
-     * "bucket header above its only child" pair.
+     * Rows with no enclosing tiled block are marked `singleton=true` so the view can
+     * render them at top level without a redundant "bucket header above its only child"
+     * pair.
      *
      * @param list<array<string,mixed>> $rows
      * @return list<array{cidr:string,slug:string,start:int,prefix:int,count:int,by_status:array{available:int,assigned:int,reserved:int},ip_total:int,ip_assigned:int,rows:list<array<string,mixed>>,singleton:bool}>
@@ -1810,55 +1813,113 @@ final class SubnetController
             $clusters[$key][] = $row;
         }
 
-        // Phase 2: for each cluster, the bucket = smallest aligned supernet covering all rows.
+        // Phase 2: within each cluster, emit buckets recursively. A bucket only earns a
+        // container heading when its rows completely tile it (no gaps); ranges with gaps
+        // are split so a synthetic supernet is never invented over empty space.
         $buckets = [];
         foreach ($clusters as $group) {
-            $minStart = PHP_INT_MAX;
-            $maxEnd   = 0;
-            $byStatus = ['available' => 0, 'assigned' => 0, 'reserved' => 0];
-            $ipTotal    = 0;
-            $ipAssigned = 0;
-            foreach ($group as $r) {
-                $s = (int) $r['start_addr'];
-                $e = (int) $r['end_addr'];
-                if ($s < $minStart) $minStart = $s;
-                if ($e > $maxEnd)   $maxEnd   = $e;
-                $st = (string) $r['status'];
-                if (isset($byStatus[$st])) $byStatus[$st]++;
-                $size = $e - $s + 1;
-                $ipTotal += $size;
-                if ($st === 'assigned') $ipAssigned += $size;
+            foreach (self::emitBuckets($group) as $b) {
+                $buckets[] = $b;
             }
-            [$bStart, $bPrefix] = self::minAlignedSupernet($minStart, $maxEnd);
-            $bCidr = long2ip($bStart) . '/' . $bPrefix;
-
-            // Singleton check: one row, and the bucket exactly equals the row's range.
-            $singleton = (count($group) === 1)
-                && ((int) $group[0]['start_addr'] === $bStart)
-                && ((int) $group[0]['prefix']     === $bPrefix);
-
-            $buckets[] = [
-                'cidr'      => $bCidr,
-                'slug'      => str_replace(['.', '/'], '-', $bCidr),
-                'start'     => $bStart,
-                'prefix'    => $bPrefix,
-                'count'     => count($group),
-                'by_status' => $byStatus,
-                'ip_total'    => $ipTotal,
-                'ip_assigned' => $ipAssigned,
-                'rows'      => $group,
-                'singleton' => $singleton,
-            ];
         }
-        // Grouped supernet buckets first (sorted by address); loose subnets that have
-        // no enclosing bucket (singletons) drop to the bottom, themselves in address order.
-        usort($buckets, static function ($a, $b) {
-            if ($a['singleton'] !== $b['singleton']) {
-                return $a['singleton'] <=> $b['singleton'];
+        // Order by address so headings and loose (singleton) rows stay interleaved where
+        // they belong — e.g. a lone 184.105.218.0/24 sits just above the 184.105.220.0/23
+        // group. The exception: loose fragments SMALLER than a /24 (prefix > 24) are minor
+        // leftovers, so they sink to the bottom rather than cluttering the address order.
+        // Within each band, sort by address; on a start tie the shorter prefix (enclosing
+        // block) sorts first.
+        $sinks = static fn (array $x): bool => $x['singleton'] && (int) $x['prefix'] > 24;
+        usort($buckets, static function ($a, $b) use ($sinks) {
+            $as = $sinks($a);
+            $bs = $sinks($b);
+            if ($as !== $bs) {
+                return $as <=> $bs;
             }
-            return $a['start'] <=> $b['start'];
+            return [$a['start'], $a['prefix']] <=> [$b['start'], $b['prefix']];
         });
         return $buckets;
+    }
+
+    /**
+     * Recursively split a set of rows into display buckets. A bucket earns a container
+     * heading only when its rows fully TILE the smallest aligned supernet covering them
+     * (no gaps) — import/join forbid overlaps, so sum(sizes) === supernet size proves it.
+     * Otherwise the supernet is halved and each half recursed, so only genuinely gap-free
+     * sub-blocks get a heading and the rest fall through as singleton (header-less) rows.
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return list<array{cidr:string,slug:string,start:int,prefix:int,count:int,by_status:array{available:int,assigned:int,reserved:int},ip_total:int,ip_assigned:int,rows:list<array<string,mixed>>,singleton:bool}>
+     */
+    private static function emitBuckets(array $rows): array
+    {
+        if (!$rows) return [];
+        if (count($rows) === 1) {
+            $r = $rows[0];
+            return [self::makeBucket((int) $r['start_addr'], (int) $r['prefix'], $rows, true)];
+        }
+
+        $minStart = PHP_INT_MAX;
+        $maxEnd   = 0;
+        $sizeSum  = 0;
+        foreach ($rows as $r) {
+            $s = (int) $r['start_addr'];
+            $e = (int) $r['end_addr'];
+            if ($s < $minStart) $minStart = $s;
+            if ($e > $maxEnd)   $maxEnd   = $e;
+            $sizeSum += $e - $s + 1;
+        }
+        [$bStart, $bPrefix] = self::minAlignedSupernet($minStart, $maxEnd);
+        $supSize = 1 << (32 - $bPrefix);
+
+        // Gap-free: the rows tile the supernet exactly → one real container heading.
+        if ($sizeSum === $supSize) {
+            return [self::makeBucket($bStart, $bPrefix, $rows, false)];
+        }
+
+        // Has a gap: split the supernet in half and recurse. minAlignedSupernet picks the
+        // prefix where min and max first disagree, so rows straddle the midpoint and both
+        // halves are non-empty — each recursion strictly shrinks the span.
+        $mid   = $bStart + intdiv($supSize, 2);
+        $lower = [];
+        $upper = [];
+        foreach ($rows as $r) {
+            if ((int) $r['start_addr'] < $mid) $lower[] = $r;
+            else                               $upper[] = $r;
+        }
+        return array_merge(self::emitBuckets($lower), self::emitBuckets($upper));
+    }
+
+    /**
+     * Build a bucket descriptor with the status / IP-usage aggregates the view consumes.
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return array{cidr:string,slug:string,start:int,prefix:int,count:int,by_status:array{available:int,assigned:int,reserved:int},ip_total:int,ip_assigned:int,rows:list<array<string,mixed>>,singleton:bool}
+     */
+    private static function makeBucket(int $start, int $prefix, array $rows, bool $singleton): array
+    {
+        $byStatus   = ['available' => 0, 'assigned' => 0, 'reserved' => 0];
+        $ipTotal    = 0;
+        $ipAssigned = 0;
+        foreach ($rows as $r) {
+            $st = (string) $r['status'];
+            if (isset($byStatus[$st])) $byStatus[$st]++;
+            $size = (int) $r['end_addr'] - (int) $r['start_addr'] + 1;
+            $ipTotal += $size;
+            if ($st === 'assigned') $ipAssigned += $size;
+        }
+        $cidr = long2ip($start) . '/' . $prefix;
+        return [
+            'cidr'        => $cidr,
+            'slug'        => str_replace(['.', '/'], '-', $cidr),
+            'start'       => $start,
+            'prefix'      => $prefix,
+            'count'       => count($rows),
+            'by_status'   => $byStatus,
+            'ip_total'    => $ipTotal,
+            'ip_assigned' => $ipAssigned,
+            'rows'        => $rows,
+            'singleton'   => $singleton,
+        ];
     }
 
     /**
