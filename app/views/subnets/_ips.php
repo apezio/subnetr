@@ -13,6 +13,7 @@ $start      = (int) $ip_page['start_addr'];
 $end        = (int) $ip_page['end_addr'];
 $total      = $end - $start + 1;
 $rows       = $ip_page['rows'];
+$ptrEnabled = (bool) ($ip_page['ptr_enabled'] ?? false);
 
 $pageUrl = static fn(int $p): string => "/subnets/$subnetId/_ips?page=$p";
 $shownFrom = number_format($pageStart - $start + 1);
@@ -30,6 +31,7 @@ $shownTo   = number_format($pageEnd   - $start + 1);
             <th>IP</th>
             <th>Status</th>
             <th>Assignment</th>
+            <?php if ($ptrEnabled): ?><th>PTR</th><?php endif; ?>
             <th>Notes</th>
             <th>Modified</th>
             <th>By</th>
@@ -45,6 +47,7 @@ $shownTo   = number_format($pageEnd   - $start + 1);
             <td class="mono"><?= View::e($r['ip_string']) ?></td>
             <td><span class="status-<?= View::e($r['status']) ?>"><?= View::e($r['status']) ?></span></td>
             <td><?= View::e($r['assignment']) ?></td>
+            <?php if ($ptrEnabled): ?><td class="mono small"><?= View::e($r['ptr']) ?: '<span class="muted">—</span>' ?></td><?php endif; ?>
             <td><?= View::e($noteTrunc) ?></td>
             <td class="muted mono small"><?= View::e($r['modified_at']) ?: '—' ?></td>
             <td class="muted small"><?= View::e($r['modified_by_name']) ?: '—' ?></td>

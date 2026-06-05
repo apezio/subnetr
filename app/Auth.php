@@ -19,7 +19,7 @@ final class Auth
             return null;
         }
         $row = Db::row(
-            'SELECT id, username, display_name, is_active, show_ipv6 FROM admins WHERE id = :id',
+            'SELECT id, username, display_name, is_active, show_ipv6, show_ptr FROM admins WHERE id = :id',
             ['id' => $id]
         );
         if (!$row || (int) $row['is_active'] !== 1) {
@@ -56,5 +56,16 @@ final class Auth
     {
         $me = self::current();
         return $me === null ? true : (int) ($me['show_ipv6'] ?? 1) === 1;
+    }
+
+    /**
+     * Per-admin "show PTR" preference. Defaults to false (off) when not logged
+     * in or the column is absent, so we never hit PowerDNS unless an admin has
+     * explicitly opted in.
+     */
+    public static function showPtr(): bool
+    {
+        $me = self::current();
+        return $me === null ? false : (int) ($me['show_ptr'] ?? 0) === 1;
     }
 }

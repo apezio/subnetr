@@ -110,7 +110,18 @@ if (!$isV6) {
     </form>
 </section>
 <?php else: ?>
-<h2 style="margin-top:1.5rem;">IPs</h2>
+<?php $ptrOn = \App\Auth::showPtr(); ?>
+<div style="display:flex; align-items:center; gap:1rem; margin-top:1.5rem;">
+    <h2 style="margin:0;">IPs</h2>
+    <form method="post" action="/prefs/ptr" style="margin-left:auto;">
+        <input type="hidden" name="csrf" value="<?= View::e($csrf) ?>">
+        <input type="hidden" name="on"   value="<?= $ptrOn ? '0' : '1' ?>">
+        <input type="hidden" name="next" value="<?= View::e($_SERVER['REQUEST_URI'] ?? ('/subnets/' . $id)) ?>">
+        <button type="submit" class="btn" title="Show a reverse-DNS (PTR) column, fetched live from PowerDNS. Saved to your account.">
+            PTR: <?= $ptrOn ? 'on' : 'off' ?>
+        </button>
+    </form>
+</div>
 <div id="ip-results">
     <?php View::fragment('subnets/_ips', ['subnet' => $subnet, 'ip_page' => $ip_page]); ?>
 </div>

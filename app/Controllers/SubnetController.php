@@ -8,6 +8,7 @@ use App\Auth;
 use App\Db;
 use App\IpMath;
 use App\IpMath6;
+use App\PtrLookup;
 use App\Session;
 use App\View;
 
@@ -310,6 +311,7 @@ final class SubnetController
                     'is_override' => true,
                     'status'      => (string) $o['status'],
                     'assignment'  => (string) $o['assignment'],
+                    'ptr'         => '',
                     'notes'       => $o['notes'] !== null ? (string) $o['notes'] : '',
                     'modified_at' => (string) $o['modified_at'],
                     'modified_by_name'     => $o['modified_by_name']     !== null ? (string) $o['modified_by_name']     : '',
@@ -322,11 +324,28 @@ final class SubnetController
                     'is_override' => false,
                     'status'      => 'available',
                     'assignment'  => '',
+                    'ptr'         => '',
                     'notes'       => '',
                     'modified_at' => '',
                     'modified_by_name'     => '',
                     'modified_by_username' => '',
                 ];
+            }
+        }
+
+        // PTR column: opt-in per admin. One batched PowerDNS fetch for this page's
+        // reverse zone(s) (a /24 = one request), merged onto rows by IP. Best-effort:
+        // a missing config or unreachable server leaves the cells blank.
+        $ptrEnabled = Auth::showPtr();
+        if ($ptrEnabled) {
+            $ptrByIp = PtrLookup::forRange($pageStart, $pageEnd);
+            if ($ptrByIp !== []) {
+                foreach ($rows as &$row) {
+                    if (isset($ptrByIp[$row['ip']])) {
+                        $row['ptr'] = $ptrByIp[$row['ip']];
+                    }
+                }
+                unset($row);
             }
         }
 
@@ -345,6 +364,7 @@ final class SubnetController
             'page_end'       => $pageEnd,
             'rows'           => $rows,
             'override_count' => $overrideCount,
+            'ptr_enabled'    => $ptrEnabled,
         ];
     }
 

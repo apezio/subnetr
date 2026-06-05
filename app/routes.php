@@ -58,6 +58,7 @@ $router->post('/ips/{ip}/delete',        [IpController::class, 'delete']);
 $router->get('/tools',                  [ToolsController::class, 'index']);
 
 $router->post('/prefs/ipv6',            [PrefController::class, 'setIpv6']);
+$router->post('/prefs/ptr',             [PrefController::class, 'setPtr']);
 
 $router->get('/audit',                  [AuditController::class, 'index']);
 $router->get('/audit/_table',           [AuditController::class, 'tableFragment']);
