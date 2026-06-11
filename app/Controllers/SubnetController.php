@@ -745,17 +745,21 @@ final class SubnetController
                             $notes = $notes === '' ? (string)$b['notes'] : ($notes . "\n---\n" . (string)$b['notes']);
                         }
 
+                        // Carry pending PTR cleanup to the parent — the flagged child
+                        // rows are deleted below (merge is v4-only, no family gate needed).
+                        $pcn = ((int)($a['ptr_clear_needed'] ?? 0) === 1 || (int)($b['ptr_clear_needed'] ?? 0) === 1) ? 1 : 0;
+
                         Db::exec(
                             'INSERT INTO subnets
                                 (family, prefix, start_addr, end_addr,
                                  description, status, assignment, notes,
-                                 created_at, modified_at, modified_by)
-                             VALUES (:f, :p, :s, :e, :d, "available", "", :n, :t, :t, :me)',
+                                 created_at, modified_at, modified_by, ptr_clear_needed)
+                             VALUES (:f, :p, :s, :e, :d, "available", "", :n, :t, :t, :me, :pcn)',
                             [
                                 'f' => $a['family'], 'p' => $parentPrefix,
                                 's' => $parentStart, 'e' => $parentEnd,
                                 'd' => $description, 'n' => $notes !== '' ? $notes : null,
-                                't' => $now, 'me' => $me,
+                                't' => $now, 'me' => $me, 'pcn' => $pcn,
                             ]
                         );
                         $parentId = (int) Db::pdo()->lastInsertId();
@@ -996,6 +1000,10 @@ final class SubnetController
             } else {
                 $start     = (int) $row['start_addr'];
                 $childSize = IpMath::blockSize($targetPrefix);
+                // A flagged parent's pending PTR cleanup must survive the split — the
+                // parent row is deleted below, so each child inherits the queue flag
+                // (together the children cover exactly the parent's range).
+                $pcn = (int)($row['ptr_clear_needed'] ?? 0) === 1 ? 1 : 0;
                 for ($i = 0; $i < $childCount; $i++) {
                     $cs = $start + $i * $childSize;
                     $ce = $cs + $childSize - 1;
@@ -1003,10 +1011,11 @@ final class SubnetController
                         'INSERT INTO subnets
                             (family, prefix, start_addr, end_addr,
                              description, status, assignment, notes,
-                             created_at, modified_at, modified_by)
-                         VALUES ("v4", :p, :s, :e, :d, "available", "", :n, :t, :t, :me)',
+                             created_at, modified_at, modified_by, ptr_clear_needed)
+                         VALUES ("v4", :p, :s, :e, :d, "available", "", :n, :t, :t, :me, :pcn)',
                         ['p' => $targetPrefix, 's' => $cs, 'e' => $ce,
-                         'd' => $row['description'], 'n' => $row['notes'], 't' => $now, 'me' => $me]
+                         'd' => $row['description'], 'n' => $row['notes'], 't' => $now, 'me' => $me,
+                         'pcn' => $pcn]
                     );
                     $children[] = [
                         'id'   => (int) Db::pdo()->lastInsertId(),
@@ -1091,23 +1100,31 @@ final class SubnetController
             $notes = $notes === '' ? (string)$b['notes'] : ($notes . "\n---\n" . (string)$b['notes']);
         }
 
+        // Carry any pending PTR cleanup over to the parent: the child rows are deleted
+        // below, which would otherwise silently drop their queue entries before the
+        // hourly drain runs. v4-gated — the drain only processes family='v4', so a
+        // flagged v6 row would sit in the queue forever.
+        $pcn = !$isV6
+            && ((int)($a['ptr_clear_needed'] ?? 0) === 1 || (int)($b['ptr_clear_needed'] ?? 0) === 1)
+            ? 1 : 0;
+
         $parentId = null;
         Db::transaction(function () use (
             $a, $b, $isV6, $parentPrefix, $parentStart, $parentEnd, $parentStartBin, $parentEndBin,
-            $description, $notes, $now, $me, &$parentId
+            $description, $notes, $now, $me, $pcn, &$parentId
         ): void {
             Db::exec(
                 'INSERT INTO subnets
                     (family, prefix, start_addr, end_addr, start_v6, end_v6,
                      description, status, assignment, notes,
-                     created_at, modified_at, modified_by)
-                 VALUES (:f, :p, :s, :e, :s6, :e6, :d, "available", "", :n, :t, :t, :me)',
+                     created_at, modified_at, modified_by, ptr_clear_needed)
+                 VALUES (:f, :p, :s, :e, :s6, :e6, :d, "available", "", :n, :t, :t, :me, :pcn)',
                 [
                     'f' => $a['family'], 'p' => $parentPrefix,
                     's' => $isV6 ? 0 : $parentStart, 'e' => $isV6 ? 0 : $parentEnd,
                     's6' => $isV6 ? $parentStartBin : null, 'e6' => $isV6 ? $parentEndBin : null,
                     'd' => $description, 'n' => $notes !== '' ? $notes : null,
-                    't' => $now, 'me' => $me,
+                    't' => $now, 'me' => $me, 'pcn' => $pcn,
                 ]
             );
             $parentId = (int) Db::pdo()->lastInsertId();
@@ -1980,6 +1997,9 @@ final class SubnetController
      * whether to enqueue PTR cleanup (ptr_clear_needed = 1); drained by bin/dns-ptr-cleanup.php.
      * Creation/import/merge/split/join intentionally do not call this (they make brand-new
      * available rows). If we later want restructuring to enqueue too, this is the one hook.
+     * Note: while restructuring never ENQUEUES, join/merge/split do PRESERVE an already-set
+     * flag onto their replacement rows (v4 only) — otherwise the INSERT+DELETE would
+     * silently drop queued cleanup before the hourly drain runs.
      */
     private static function freedToAvailable(string $old, string $new): bool
     {
